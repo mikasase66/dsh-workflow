@@ -1,5 +1,9 @@
 # Cairn
 
+[![test](https://github.com/mikasase66/dsh-workflow/actions/workflows/test.yml/badge.svg)](https://github.com/mikasase66/dsh-workflow/actions/workflows/test.yml)
+[![license](https://img.shields.io/github/license/mikasase66/dsh-workflow)](LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D20-5FA04E?logo=node.js&logoColor=white)](package.json)
+
 > *A cairn is the stack of stones a hiker leaves so the next person finds the trail.*
 
 A workflow plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): **search what you already learned → do the work → leave one line behind** — with a switch that shortens the middle step when time runs out.
@@ -171,6 +175,24 @@ The judgement is deliberately mechanical: it looks for a `tool/call` whose name 
 三者共享同一个「当前档位」，所以是一个插件。紧急档下守卫让路、收工只要求一句话——这些判断都需要知道现在是哪一档。
 
 配置全空也能跑：`expDir` 空就明说「未配置」，`closeoutCommand` 空就只记录不执行。**不上传任何东西**，不写缓存、不联网，包里没有作者的路径或笔记。
+
+## Development
+
+No dependencies, no build step.
+
+```bash
+node --check index.js && node --check core.mjs
+node test.mjs
+```
+
+`core.mjs` is pure logic and holds every decision worth testing; `index.js` is host
+wiring. If you change a tool signature or a config key, update the tables above in
+the same commit.
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — what gets merged, and the five changes that get rejected
+- [CHANGELOG.md](CHANGELOG.md) — what changed when
+- [SECURITY.md](SECURITY.md) — exactly what this plugin reads, writes, executes, and never sends
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — the short version
 
 ## License
 

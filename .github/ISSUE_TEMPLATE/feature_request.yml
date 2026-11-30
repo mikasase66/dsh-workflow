@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose a change to how Cairn behaves.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cairn is deliberately small. The bar for a new tool is high; the bar for a new
+        **config key** or a **better default** is much lower.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Describe the situation, not the solution. What are you doing when this hurts?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would change
+    validations:
+      required: true
+
+  - type: dropdown
+    id: shape
+    attributes:
+      label: What shape is the change
+      options:
+        - A new config key
+        - A different default
+        - Changing an existing tool's behaviour
+        - A new tool
+        - Documentation only
+    validations:
+      required: true
+
+  - type: textarea
+    id: why-not-config
+    attributes:
+      label: Could a config key solve it instead of new code
+      description: Optional, but this is the first question a maintainer will ask.

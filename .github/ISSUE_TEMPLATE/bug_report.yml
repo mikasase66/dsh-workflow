@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in Cairn behaves differently from what the README says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Cairn is a small plugin — the more of these you fill in, the faster it can be pinned down.
+
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool
+      options:
+        - exp_search
+        - workflow_mode
+        - workflow_status
+        - workflow_closeout
+        - the closeout guard
+        - auto urgent (trigger words)
+        - install / load
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: The observed behaviour, quoted if there is a message.
+      placeholder: |
+        workflow_closeout returned "收工命令失败（exit 1）" but the command works when I run it by hand.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Your config
+      description: The `dsh-workflow` row from your `cordis.patch.yml`. Redact paths you do not want public.
+      render: yaml
+      placeholder: |
+        - id: dsh-workflow
+          config:
+            expDir: "/path/to/notes"
+            closeoutCommand: "python tools/closeout.py -m {summary}"
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: DSH version, Node version, and OS.
+      placeholder: "DSH 0.2.x · Node 22.11 · Windows 11"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I ran `node test.mjs` and it passes on my machine.
+        - label: I searched existing issues for the same symptom.
+          required: true

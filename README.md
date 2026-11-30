@@ -1,30 +1,28 @@
 # Cairn
 
-*A cairn is the stack of stones a hiker leaves so the next person finds the trail.*
+> *A cairn is the stack of stones a hiker leaves so the next person finds the trail.*
 
-One workflow state machine for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): **search your own notes → do the work → leave a conclusion**, with an urgent mode that shortens the middle step when time runs out.
+A workflow plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): **search what you already learned → do the work → leave one line behind** — with a switch that shortens the middle step when time runs out.
 
-It is deliberately **one plugin, not three**. Note search, the urgent switch, and the closeout guard all depend on the same piece of state — the current mode. Splitting them means copying that state three times and watching it drift.
+## The three problems it fixes
 
-## What it gives you
+**1. Every task starts from zero.**
+You solved this exact thing three weeks ago. The notes are somewhere. You re-derive it anyway, because searching felt slower than thinking.
+→ `exp_search` returns `file:line` from your own Markdown directory in milliseconds.
 
-| Tool | What it does |
-|---|---|
-| `exp_search` | Greps a Markdown directory you configure. All query terms must match. Returns `file:line` plus the matching line. |
-| `workflow_mode` | `urgent` hides heavy shell tools from the agent's tool table and injects a short discipline; `normal` restores the full pipeline. |
-| `workflow_status` | Read-only: current mode, remaining time against a deadline, which tools are hidden. |
-| `workflow_closeout` | Records a one-line conclusion. Runs your configured command only if you set one. |
+**2. When time is short, the agent gets slower, not faster.**
+Under pressure it reads more, explores more, writes more scripts, and verifies twice. Exactly backwards.
+→ `workflow_mode urgent` removes heavy tools from the tool table and injects five lines of discipline.
 
-Plus two behaviours that need no tool call:
+**3. Work ends without a trace.**
+Files changed, a decision made, nothing recorded. Next month it is problem 1 again.
+→ `workflow_closeout` demands one line, and a guard steers the turn back if you skip it.
 
-- **Auto urgent** — a user message containing `urgent`, `紧急状态`, `快点`, `赶时间`, `没时间`, or similar switches the mode for that step.
-- **Closeout guard** — a turn that edits files without calling `workflow_closeout` is steered back once. At most twice per session, and never while urgent mode is on.
+These three are **one plugin, not three**. They share one piece of state — the current mode. Urgent mode changes what the guard should do, what verification is allowed, and how much closing out is reasonable. Split across three plugins, that state gets copied three times and drifts.
 
 ## Install
 
-```bash
-dsh plugin install /path/to/dsh-workflow
-```
+In DSH: **Plugins → Add plugin**, then pick this directory.
 
 Or add it to your profile's `cordis.patch.yml`:
 
@@ -36,57 +34,143 @@ Or add it to your profile's `cordis.patch.yml`:
         expDir: "/path/to/your/notes"
 ```
 
-## Configuration
+Restart DSH once. Four tools appear: `exp_search`, `workflow_mode`, `workflow_status`, `workflow_closeout`.
 
-Every key is optional. With an empty config the plugin still loads and behaves sensibly.
+## Configure
 
-| Key | Default | Meaning |
+Every key is optional. **An empty config still loads and behaves sensibly** — that is the whole point of making the defaults empty.
+
+```yaml
+- id: dsh-workflow
+  config:
+    expDir: "/path/to/your/notes"                      # markdown directory to search
+    closeoutCommand: "python tools/closeout.py -m {summary}"
+    requireCloseout: true
+    urgentDeny: ["ops_bash"]
+    autoUrgent: true
+    maxSteers: 2
+```
+
+| Key | Default | What it does |
 |---|---|---|
-| `expDir` | `""` | Markdown directory to search. Empty = `exp_search` reports "not configured" instead of silently finding nothing. |
-| `closeoutCommand` | `""` | Shell command run by `workflow_closeout`. `{summary}` is replaced with the quoted conclusion. Empty = record only, execute nothing. |
-| `closeoutTool` | `"workflow_closeout"` | Name treated as "this turn closed out", for the guard. Change it if you already have your own closeout tool. |
-| `requireCloseout` | `true` | Set `false` to disable the guard entirely. |
-| `urgentDeny` | `["ops_bash"]` | Tools hidden in urgent mode. |
-| `writeTools` | `["write","edit",...]` | Tool names counted as "edited a file". |
-| `autoUrgent` | `true` | Watch user messages for trigger words. |
+| `expDir` | `""` | Directory searched by `exp_search`. Empty → the tool says "not configured" instead of silently returning nothing. |
+| `closeoutCommand` | `""` | Command run by `workflow_closeout`. `{summary}` is replaced with the quoted conclusion. Empty → record only, execute nothing. |
+| `closeoutTool` | `"workflow_closeout"` | Tool name the guard counts as "this turn closed out". Point it at your own closeout tool if you have one. |
+| `requireCloseout` | `true` | `false` disables the guard entirely. |
+| `urgentDeny` | `["ops_bash"]` | Tools blocked while in urgent mode. |
+| `writeTools` | `["write","edit",…]` | Tool names counted as "edited a file", for the guard. |
+| `autoUrgent` | `true` | Watch user messages for trigger words and switch automatically. |
 | `maxSteers` | `2` | Per-session cap on closeout reminders. |
 
-## How urgent mode actually works
+## A session, end to end
 
-Two layers, because one of them is not enough:
+```
+you:    the build fails on CI but passes locally
+agent:  exp_search "build 失败 CI 本地通过"
+        → 12-部署与运维.md:88  本地 Node 版本和 CI 容器不一致，先对齐 engines
+        (fixes it from that line, instead of exploring for ten minutes)
+        ...
+        write  package.json
+        workflow_closeout summary="对齐 engines.node 到 20.x；CI 容器仍是 18，已在 workflow 里升"
+        → closeout command passed (1.2 s)
+```
 
-1. `ctx.tools.restrict({ deny })` — removes the tool from resolution. Strongest, but only covers *global* tools; a tool registered by another plugin throws `unknown global tool` here.
-2. `ctx.tools.guard(fn)` — a dispatch-time denial. Covers any name, including the scope-local ones layer 1 cannot reach.
+And when time is short:
 
-Both are registered; layer 2 is what actually catches tools like `ops_bash`. The injected discipline text is the weakest of the three and only shapes judgement.
+```
+you:    紧急状态，22:00 前要交
+agent:  workflow_mode urgent deadline=22:00
+        → urgent mode: ops_bash blocked. 34.2 min left.
+        (stops researching, answers directly, still leaves one line at the end)
+```
 
-Urgent mode is **per agent**: other sessions, subagents, and parent agents are untouched. `agent/disposed` releases every restriction.
+## Tools
+
+### `exp_search`
+
+```
+query: "build 失败 CI"   limit: 12
+```
+
+Searches `.md` files under `expDir`, up to 6 levels deep, skipping `.git`, `node_modules`, `.obsidian`, `dist`, `build`. **All terms must appear in the same file** (they may be on different lines); matching lines are then listed.
+
+```
+笔记命中 5 条（扫 8 个 md）
+12-部署与运维.md:88  本地 Node 版本和 CI 容器不一致，先对齐 engines
+```
+
+Literal substring matching, no embeddings, no network. If you want semantic search, keep your own retriever — this one is deliberately boring.
+
+### `workflow_mode`
+
+```
+mode: "urgent" | "normal"
+deadline?: "22:00" | ISO string
+note?: "why now"
+deny?: ["ops_bash", "..."]
+```
+
+Switching to `urgent` does three things, in this order:
+
+1. Calls `ctx.tools.restrict({ deny })` — removes those tools from resolution.
+2. If `restrict` rejects a name (it only accepts *global* tools), falls back to a `ctx.tools.guard()` registered at load time, which denies at dispatch.
+3. Injects the five-line discipline as context, so the next step sees it.
+
+Switching back to `normal` releases the restriction and injects the inverse message. State is **per agent** — other sessions, subagents, and parent agents are untouched, and `agent/disposed` releases everything.
+
+### `workflow_status`
+
+Read-only. Mode, remaining minutes against the deadline, which tools are hidden. No side effects.
+
+### `workflow_closeout`
+
+```
+summary: "what changed, what you concluded, what is still open"
+dry?: true
+```
+
+Records the line, then runs `closeoutCommand` with `{summary}` substituted (quoted for the current platform). Subprocesses get `PYTHONIOENCODING=utf-8` / `PYTHONUTF8=1` so Python-style scripts do not turn Chinese output into mojibake on Windows.
+
+## The guard
+
+A turn that **edited a file** and did **not** call `workflow_closeout` gets steered back once, with a short reminder. Constraints that keep it from being annoying:
+
+- Never in urgent mode — the whole point there is to stop early.
+- At most `maxSteers` (2) per session.
+- Never for subagents (`delegationDepth > 0`).
+- Never when nothing was written.
+
+The judgement is deliberately mechanical: it looks for a `tool/call` whose name is in `writeTools` inside the current turn's events. It does not parse prose, look for receipts, or guess intent.
 
 ## Privacy
 
-- Reads only the directory in `expDir`.
-- Writes nothing anywhere. No cache, no index, no copy.
-- No network access of any kind.
+- Reads only the tree under `expDir`.
+- **Writes nothing** — no cache, no index, no copy.
+- **No network access** of any kind.
 - Runs a command only if you put one in `closeoutCommand`.
-- Ships with no paths, project names, or note content — the package is mechanism only.
+- Ships with **no paths, project names, or note content** — the package is mechanism only.
 
 ## Limitations
 
-- `exp_search` is a literal substring match over lines, not a semantic search. No embeddings, no ranking; the first `limit` hits win.
-- The guard judges only what it can see: a `tool/call` with a write-tool name and no closeout call in the same turn. A turn that edits files through a tool you did not list in `writeTools` will not be caught.
-- Auto urgent matches text, so a message that merely *mentions* "urgent" switches the mode. Set `autoUrgent: false` if that is too eager.
-- `workflow_closeout` executes `closeoutCommand` through the shell. It runs with your user's permissions — put only a command you trust there.
+- `exp_search` is line-based substring matching. It stops at `limit` hits, so one early file can fill the budget; raise `limit` or narrow the query.
+- The guard judges only visible `tool/call` names. A turn that edits files through a tool you did not list in `writeTools` is not caught.
+- `autoUrgent` matches text, so a message that merely *mentions* "urgent" switches the mode. Disable it if that is too eager.
+- `closeoutCommand` runs through the shell with your user's permissions. Put only a command you trust there.
+- Restricting a tool that is not a global tool logs a fallback note rather than failing — the guard still blocks it, but it stays visible in the tool table.
 
 ## 中文速览
 
-一个插件管三件事：**查自己的笔记 → 干活 → 留一句结论**，中间那个"没时间了"的档位把查证和验证砍掉。
+**Cairn**（石堆路标）——徒步者在路边堆石头，给后来的人指路。经验库就是这个东西。
 
-- `exp_search` 在你指定的 Markdown 目录里按关键词搜（多个词全部命中），返回 `文件:行号 + 命中行`。
-- `workflow_mode urgent` 把重型 shell 工具从工具表摘掉（`restrict` + `guard` 双层），并注入极速纪律；`normal` 恢复。
-- `workflow_closeout` 记一句结论；配了 `closeoutCommand` 才执行脚本。
-- 改过文件却没调 closeout → 被拉回来一次，每会话最多两次，紧急档不拦。
+它只干三件事，对应三个真问题：
 
-**不上传任何东西**：只读你配置的目录，不写缓存、不联网、包里没有作者的路径或笔记内容。
+1. **每次都从零想** → `exp_search` 在你自己指定的 Markdown 目录里搜，返回 `文件:行号`。
+2. **越急越慢** → `workflow_mode urgent` 把重型工具从工具表摘掉，注入五句纪律。
+3. **干完不留痕** → `workflow_closeout` 要一句话；不写就把你拉回来。
+
+三者共享同一个「当前档位」，所以是一个插件。紧急档下守卫让路、收工只要求一句话——这些判断都需要知道现在是哪一档。
+
+配置全空也能跑：`expDir` 空就明说「未配置」，`closeoutCommand` 空就只记录不执行。**不上传任何东西**，不写缓存、不联网，包里没有作者的路径或笔记。
 
 ## License
 

@@ -1,7 +1,7 @@
 {
   "name": "dsh-workflow",
   "version": "0.1.0",
-  "description": "One workflow state machine for DeepSeek Harness: search your own Markdown notes, switch an urgent mode that hides heavy tools, and get pulled back when a turn edits files without a conclusion.",
+  "description": "Cairn — one workflow state machine for DeepSeek Harness: search your own Markdown notes, switch an urgent mode that hides heavy tools, and get pulled back when a turn edits files without a conclusion.",
   "license": "MIT",
   "type": "module",
   "main": "index.js",

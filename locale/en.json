@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Workflow",
+    "title": "Cairn",
     "description": "One state machine for how a session works. exp_search greps your own Markdown note directory (all terms must match) and returns file:line plus the matching line, so a new task starts from what you already learned. workflow_mode urgent hides heavy shell tools from the agent's tool table and injects a short discipline: no exploratory reading, no scripted probing, answer first; normal restores the full pipeline. workflow_closeout records a one-line conclusion and, only if you configure a command, runs it. A turn that edits files without calling closeout is steered back once, at most twice per session, and never while urgent mode is on. Nothing is uploaded: the plugin reads only the directory you configure and keeps no copies."
   }
 }

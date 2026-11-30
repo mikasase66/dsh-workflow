@@ -1,6 +1,8 @@
-# dsh-workflow
+# Cairn
 
-One workflow state machine for [DeepSeek Harness](https://github.com/deepseek-ai): **search your own notes → do the work → leave a conclusion**, with an urgent mode that shortens the middle step when time runs out.
+*A cairn is the stack of stones a hiker leaves so the next person finds the trail.*
+
+One workflow state machine for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): **search your own notes → do the work → leave a conclusion**, with an urgent mode that shortens the middle step when time runs out.
 
 It is deliberately **one plugin, not three**. Note search, the urgent switch, and the closeout guard all depend on the same piece of state — the current mode. Splitting them means copying that state three times and watching it drift.
 

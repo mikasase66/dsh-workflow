@@ -59,7 +59,14 @@ function runCommand(command, cwd) {
     const t0 = Date.now()
     let child
     try {
-      child = spawn(command, { shell: true, cwd: cwd || process.cwd(), windowsHide: true })
+      child = spawn(command, {
+        shell: true,
+        cwd: cwd || process.cwd(),
+        windowsHide: true,
+        // 子进程若按系统代码页输出（Windows 上是 GBK），Node 按 UTF-8 解码就会全乱码。
+        // 这两个变量让 Python 类脚本统一输出 UTF-8；别的程序忽略它们。
+        env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      })
     } catch (err) {
       resolve({ ok: false, code: -1, out: '', err: String(err && err.message ? err.message : err), ms: 0 })
       return

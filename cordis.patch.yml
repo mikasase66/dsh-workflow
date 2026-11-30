@@ -1,0 +1,15 @@
+# dsh-workflow bundle patch
+#
+# 所有配置默认留空，插件在空配置下也能正常加载：
+#   - expDir 为空     → exp_search 明确返回「未配置」，不会静默查空
+#   - closeoutCommand 为空 → workflow_closeout 只记录结论，不执行任何脚本
+#
+# 想接自己的笔记目录和收工脚本，在这里填绝对路径（示例用占位符）。
+# closeoutCommand 里的 {summary} 会被替换成模型给出的那句话（已加好引号）：
+#   config:
+#     expDir: "/path/to/your/notes"
+#     closeoutCommand: "python /path/to/your/scripts/closeout.py -m {summary}"
+- insert:
+    - id: dsh-workflow
+      name: dsh-workflow
+      config: {}

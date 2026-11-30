@@ -1,0 +1,52 @@
+{
+  "name": "dsh-workflow",
+  "version": "0.1.0",
+  "description": "One workflow state machine for DeepSeek Harness: search your own Markdown notes, switch an urgent mode that hides heavy tools, and get pulled back when a turn edits files without a conclusion.",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./core": "./core.mjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "core.mjs",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikasase66/dsh-workflow.git"
+  },
+  "homepage": "https://github.com/mikasase66/dsh-workflow#readme",
+  "bugs": {
+    "url": "https://github.com/mikasase66/dsh-workflow/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "workflow",
+    "notes",
+    "closeout",
+    "urgent-mode",
+    "agent-guard"
+  ]
+}
